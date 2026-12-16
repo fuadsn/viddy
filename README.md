@@ -140,6 +140,33 @@ asdf global viddy latest
 Viddy can be used without any configuration.
 However, if you want to customize the keybindings or default behavior, you can do so.
 
+### JSON5 keybindings
+
+On Linux, create `$XDG_CONFIG_HOME/viddy/config.json5` (or
+`~/.config/viddy/config.json5` if `XDG_CONFIG_HOME` is unset).
+On any platform, you can set `VIDDY_CONFIG` to the directory containing
+`config.json5`. It takes a directory, not a file path.
+
+For example, to quit with `x` instead of the default `q`:
+
+```json5
+{
+  keybindings: {
+    All: {
+      "<x>": "Quit",
+    },
+  },
+}
+```
+
+Unchanged actions keep their default bindings. See the
+[built-in configuration](.config/config.json5) for action names and key
+syntax. If your quit key does not change, check for a legacy `viddy.toml`.
+Viddy uses the legacy keymap when it can load that file. To switch to JSON5
+keybindings, back up the legacy file and move it out of the way.
+
+### Legacy TOML
+
 Install your config file on `$XDG_CONFIG_HOME/viddy.toml`
 On macOS, the path is `~/Library/Application\ Support/viddy.toml`.
 
