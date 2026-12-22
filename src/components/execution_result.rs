@@ -277,7 +277,9 @@ fn fold_text(str: &Text, width: usize) -> Text {
             continue;
         }
 
-        if current == width {
+        let char_width = c.width();
+        // Zero-width marks belong to the previous cell, even at a wrap boundary.
+        if char_width > 0 && current == width {
             let char = Char {
                 c: '\n',
                 style: previous_style,
@@ -287,7 +289,7 @@ fn fold_text(str: &Text, width: usize) -> Text {
             current = 0;
         }
 
-        if current + c.width() > width {
+        if char_width > 0 && current + char_width > width {
             let char = Char {
                 c: '\n',
                 style: previous_style,
@@ -298,7 +300,7 @@ fn fold_text(str: &Text, width: usize) -> Text {
 
         result.push(*char);
         previous_style = char.style;
-        current += c.width();
+        current += char_width;
     }
 
     Text { chars: result }
@@ -320,6 +322,27 @@ mod test {
         let text = Text::new("hello world");
         let result = fold_text(&text, 5);
         assert_eq!(result.to_string(), "hello\n worl\nd");
+    }
+
+    #[test]
+    fn test_fold_text_keeps_combining_marks_with_base_at_line_end() {
+        let text = Text::new("Cafe\u{301}x");
+        let result = fold_text(&text, 4);
+        assert_eq!(result.plain_text(), "Cafe\u{301}\nx");
+    }
+
+    #[test]
+    fn test_draw_folded_combining_mark_at_line_end() {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(4, 3)).unwrap();
+        let mut result = ExecutionResult::new(true);
+        result.set_result(Some(Text::new("Cafe\u{301}x")));
+        terminal
+            .draw(|frame| result.draw(frame, frame.size()).unwrap())
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        assert_eq!(buffer.get(3, 0).symbol(), "e\u{301}");
+        assert_eq!(buffer.get(0, 1).symbol(), "x");
     }
 
     #[test]
